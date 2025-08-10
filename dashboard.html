@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>لوحة تحكم Abile - Store</title>
+  <style>
+    /* --- القاعدة العامة --- */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Cairo', Arial, sans-serif;
+      background: #4B0082;
+      color: white;
+      margin: 0; padding: 20px 15px;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+      direction: rtl;
+      user-select: none;
+    }
+    #backgroundCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      background: #4B0082;
+    }
+
+    /* --- التبويبات --- */
+    .tabs {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 25px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 12px 30px;
+      cursor: pointer;
+      border-radius: 30px;
+      background: rgba(255 255 255 / 0.1);
+      font-weight: bold;
+      transition: background 0.3s ease, color 0.3s ease;
+      box-shadow: 0 0 5px rgba(0,0,0,0.3);
+      min-width: 130px;
+      text-align: center;
+      user-select: none;
+    }
+    .tab:hover:not(.active) {
+      background: rgba(224, 176, 255, 0.3);
+    }
+    .tab.active {
+      background: #E0B0FF;
+      color: #4B0082;
+      box-shadow:
+        0 0 12px #E0B0FF,
+        0 0 30px #E0B0FF;
+    }
+
+    /* --- محتوى التبويب --- */
+    .tab-content {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: rgba(255 255 255 / 0.07);
+      padding: 30px 35px;
+      border-radius: 20px;
+      box-shadow: 0 0 30px rgba(255 255 255, 0.2);
+      backdrop-filter: blur(12px);
+      min-height: 520px;
+      display: none; /* نبدأ كلها مخفية */
+      overflow-y: auto;
+      max-height: 75vh;
+    }
+    .tab-content.active {
+      display: block;
+    }
+
+    /* --- النماذج --- */
+    form label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+      color: #D7B9FF;
+      user-select: none;
+    }
+    form input[type=text],
+    form input[type=number],
+    form textarea {
+      width: 100%;
+      padding: 12px 14px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      border: none;
+      font-size: 1.15em;
+      background: rgba(255 255 255 / 0.15);
+      color: white;
+      transition: background 0.3s ease;
+      box-shadow: inset 0 0 8px rgba(224,176,255,0.3);
+    }
+    form input[type=text]:focus,
+    form input[type=number]:focus,
+    form textarea:focus {
+      background: rgba(224, 176, 255, 0.25);
+      outline: none;
+      box-shadow: 0 0 12px #E0B0FF;
+    }
+    form textarea {
+      resize: vertical;
+      min-height: 90px;
+    }
+    form input[type=file] {
+      margin-bottom: 20px;
+      color: #ccc;
+      cursor: pointer;
+    }
+    form button {
+      background: #E0B0FF;
+      border: none;
+      color: #4B0082;
+      padding: 14px 28px;
+      border-radius: 30px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      margin-right: 12px;
+      user-select: none;
+      box-shadow: 0 0 14px #E0B0FF;
+      font-size: 1.15em;
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 6px #7D57D4;
+    }
+    form button:hover {
+      background: #B97ED9;
+      box-shadow: 0 0 20px #B97ED9;
+    }
+    button.cancel-btn {
+      background: #a67ecf;
+      box-shadow: 0 0 14px #a67ecf;
+    }
+    button.cancel-btn:hover {
+      background: #8b6ab3;
+      box-shadow: 0 0 18px #8b6ab3;
+    }
+
+    /* --- قائمة المنتجات والكوبونات --- */
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      background: rgba(255 255 255 / 0.12);
+      padding: 16px 24px;
+      border-radius: 20px;
+      margin-bottom: 18px;
+      align-items: center;
+      box-shadow: 0 0 12px rgba(0,0,0,0.15);
+      transition: background 0.3s ease;
+      user-select: text;
+    }
+    .list-item:hover {
+      background: rgba(224, 176, 255, 0.25);
+    }
+    .list-item .info {
+      max-width: 70%;
+      word-break: break-word;
+      line-height: 1.3em;
+      font-size: 1.15em;
+    }
+    .list-item .info strong {
+      font-size: 1.3em;
+      color: #FFC0CB;
+      text-shadow: 0 0 8px #E0B0FF;
+    }
+    .list-item .info small {
+      opacity: 0.85;
+      font-size: 1em;
+      display: block;
+      margin-top: 6px;
+      color: #DDD;
+    }
+    .list-item .actions button {
+      margin-left: 14px;
+      padding: 9px 20px;
+      font-weight: bold;
+      border: none;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+      color: white;
+      font-size: 1em;
+      user-select: none;
+      box-shadow: 0 0 8px rgba(0,0,0,0.3);
+    }
+    .actions button.edit-btn {
+      background: #6b46c1;
+    }
+    .actions button.edit-btn:hover {
+      background: #7d57d4;
+      box-shadow: 0 0 15px #7d57d4;
+    }
+    .actions button.delete-btn {
+      background: #e53e3e;
+    }
+    .actions button.delete-btn:hover {
+      background: #ff5c5c;
+      box-shadow: 0 0 15px #ff5c5c;
+    }
+
+    /* --- صور مصغرة --- */
+    .thumb {
+      height: 70px;
+      width: 70px;
+      object-fit: cover;
+      border-radius: 14px;
+      margin-left: 20px;
+      border: 2px solid #ccc;
+      box-shadow: 0 0 12px rgba(0,0,0,0.3);
+      transition: transform 0.3s ease;
+      cursor: pointer;
+    }
+    .thumb:hover {
+      transform: scale(1.1);
+    }
+
+    /* --- إحصائيات --- */
+    #statsSection {
+      max-width: 1000px;
+      margin: 0 auto 35px;
+      background: rgba(224,176,255,0.12);
+      padding: 25px 30px;
+      border-radius: 20px;
+      box-shadow: 0 0 25px rgba(224,176,255,0.6);
+      backdrop-filter: blur(10px);
+      color: #fff;
+      user-select: none;
+    }
+    #statsSection h2 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 2.3em;
+      color: #FFC0CB;
+      text-shadow: 0 0 10px #E0B0FF;
+      letter-spacing: 3px;
+    }
+    #statsGrid {
+      display: flex;
+      gap: 30px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .stat-card {
+      flex: 1 1 220px;
+      background: rgba(255 255 255 / 0.15);
+      padding: 20px 15px;
+      border-radius: 18px;
+      text-align: center;
+      box-shadow: 0 0 15px rgba(255,192,203,0.6);
+      transition: transform 0.3s ease;
+      cursor: default;
+      user-select: none;
+    }
+    .stat-card:hover {
+      transform: scale(1.07);
+      box-shadow: 0 0 28px #E0B0FF;
+    }
+    .stat-card h3 {
+      margin: 0 0 12px;
+      font-size: 1.6em;
+      color: #FFD1E8;
+      text-shadow: 0 0 8px #B97ED9;
+    }
+    .stat-card .number {
+      font-size: 2.8em;
+      font-weight: bold;
+      color: #FFF;
+      text-shadow: 0 0 15px #FFC0CB;
+      user-select: text;
+    }
+    .stat-card small {
+      display: block;
+      margin-top: 8px;
+      color: #e8d5f9;
+      font-weight: 600;
+    }
+
+    /* --- رسم بياني بسيط --- */
+    #chartContainer {
+      max-width: 600px;
+      margin: 30px auto 0;
+      background: rgba(255 255 255 / 0.12);
+      padding: 25px 20px;
+      border-radius: 20px;
+      box-shadow: 0 0 25px rgba(224,176,255,0.7);
+      user-select: none;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #a67ecf;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(224,176,255,0.1);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="backgroundCanvas"></canvas>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="statsTab">الإحصائيات</div>
+    <div class="tab" data-tab="productsTab">المنتجات</div>
+    <div class="tab" data-tab="couponsTab">كوبونات الخصم</div>
+  </div>
+
+  <!-- تبويب الإحصائيات -->
+  <div id="statsTab" class="tab-content active">
+    <section id="statsSection">
+      <h2>الإحصائيات العامة</h2>
+      <div id="statsGrid">
+        <div class="stat-card">
+          <h3>عدد المنتجات</h3>
+          <div class="number" id="totalProducts">0</div>
+          <small>مجموع المنتجات في المتجر</small>
+        </div>
+        <div class="stat-card">
+          <h3>عدد الكوبونات</h3>
+          <div class="number" id="totalCoupons">0</div>
+          <small>مجموع كوبونات الخصم</small>
+        </div>
+        <div class="stat-card">
+          <h3>الكوبونات المفعلة</h3>
+          <div class="number" id="activeCoupons">0</div>
+          <small>عدد الكوبونات المفعلّة حالياً</small>
+        </div>
+      </div>
+
+      <div id="chartContainer">
+        <canvas id="statsChart" width="600" height="300"></canvas>
+      </div>
+    </section>
+  </div>
+
+  <!-- تبويب المنتجات -->
+  <div id="productsTab" class="tab-content">
+    <form id="productForm" autocomplete="off">
+      <input type="hidden" id="productEditIndex" value="-1" />
+      <label for="prodName">اسم المنتج:</label>
+      <input type="text" id="prodName" required />
+
+      <label for="prodPrice">السعر (ر.س):</label>
+      <input type="number" id="prodPrice" min="0" step="0.01" required />
+
+      <label for="prodDesc">الوصف:</label>
+      <textarea id="prodDesc" placeholder="اختياري"></textarea>
+
+      <label for="prodImage">صورة المنتج:</label>
+      <input type="file" id="prodImage" accept="image/*" />
+      <img id="prodImagePreview" class="thumb" style="display:none;" alt="معاينة صورة المنتج" />
+
+      <button type="submit">حفظ المنتج</button>
+      <button type="button" class="cancel-btn" id="productCancelBtn">إلغاء التعديل</button>
+    </form>
+
+    <div id="productsList"></div>
+  </div>
+
+  <!-- تبويب الكوبونات -->
+  <div id="couponsTab" class="tab-content">
+    <form id="couponForm" autocomplete="off">
+      <input type="hidden" id="couponEditIndex" value="-1" />
+      <label for="couponCode">كود الخصم:</label>
+      <input type="text" id="couponCode" required />
+
+      <label for="couponDiscount">نسبة الخصم (%):</label>
+      <input type="number" id="couponDiscount" min="1" max="100" required />
+
+      <label style="user-select:none;">
+        <input type="checkbox" id="couponActive" />
+        مفعل
+      </label>
+
+      <button type="submit">حفظ الكوبون</button>
+      <button type="button" class="cancel-btn" id="couponCancelBtn">إلغاء التعديل</button>
+    </form>
+
+    <div id="couponsList"></div>
+  </div>
+
+  <script>
+    // الخلفية المتحركة (مثل السابق)
+    const canvas = document.getElementById('backgroundCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    const lines = [];
+    const lineCount = 40;
+    const directions = [
+      { x: -1, y: 0 },
+      { x: 1, y: 0 },
+      { x: 0, y: -1 },
+      { x: 0, y: 1 }
+    ];
+    for(let i=0; i<lineCount; i++){
+      const dir = directions[Math.floor(Math.random() * directions.length)];
+      lines.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        length: 100 + Math.random()*300,
+        speed: 0.5 + Math.random()*1.5,
+        thickness: 1 + Math.random()*2,
+        color: `rgba(255, 255, 255, 0.9)`,
+        dirX: dir.x,
+        dirY: dir.y,
+      });
+    }
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+      for(let line of lines){
+        ctx.strokeStyle = line.color;
+        ctx.lineWidth = line.thickness;
+        ctx.beginPath();
+        if(line.dirX !== 0){
+          ctx.moveTo(line.x, line.y);
+          ctx.lineTo(line.x + line.length * line.dirX, line.y);
+        } else {
+          ctx.moveTo(line.x, line.y);
+          ctx.lineTo(line.x, line.y + line.length * line.dirY);
+        }
+        ctx.stroke();
+        line.x += line.speed * line.dirX;
+        line.y += line.speed * line.dirY;
+        if(line.dirX < 0 && line.x + line.length < 0) line.x = width;
+        else if(line.dirX > 0 && line.x > width) line.x = -line.length;
+        if(line.dirY < 0 && line.y + line.length < 0) line.y = height;
+        else if(line.dirY > 0 && line.y > height) line.y = -line.length;
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // --- تبويبات ---
+    const tabs = document.querySelectorAll('.tab');
+    const tabContents = document.querySelectorAll('.tab-content');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        tabContents.forEach(c => c.classList.remove('active'));
+        document.getElementById(tab.dataset.tab).classList.add('active');
+      });
+    });
+
+    // --- إدارة المنتجات ---
+    const productForm = document.getElementById('productForm');
+    const productEditIndex = document.getElementById('productEditIndex');
+    const prodName = document.getElementById('prodName');
+    const prodPrice = document.getElementById('prodPrice');
+    const prodDesc = document.getElementById('prodDesc');
+    const prodImage = document.getElementById('prodImage');
+    const prodImagePreview = document.getElementById('prodImagePreview');
+    const productsList = document.getElementById('productsList');
+    const productCancelBtn = document.getElementById('productCancelBtn');
+    let products = [];
+
+    function loadProducts() {
+      products = JSON.parse(localStorage.getItem('abile_products') || '[]');
+      renderProducts();
+      updateStats();
+    }
+    function renderProducts() {
+      productsList.innerHTML = '';
+      if(products.length === 0){
+        productsList.innerHTML = '<p style="text-align:center;color:#ccc;">لا يوجد منتجات حالياً.</p>';
+        return;
+      }
+      products.forEach((prod, i) => {
+        const div = document.createElement('div');
+        div.className = 'list-item';
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'info';
+        let html = `<strong>${prod.name}</strong> — ${prod.price.toFixed(2)} ر.س`;
+        if(prod.description) html += `<br><small>${prod.description}</small>`;
+        infoDiv.innerHTML = html;
+        if(prod.image){
+          const img = document.createElement('img');
+          img.src = prod.image;
+          img.className = 'thumb';
+          img.alt = 'صورة المنتج';
+          infoDiv.appendChild(img);
+        }
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'actions';
+        const editBtn = document.createElement('button');
+        editBtn.className = 'edit-btn';
+        editBtn.textContent = 'تعديل';
+        editBtn.onclick = () => editProduct(i);
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.textContent = 'حذف';
+        deleteBtn.onclick = () => deleteProduct(i);
+        actionsDiv.appendChild(editBtn);
+        actionsDiv.appendChild(deleteBtn);
+        div.appendChild(infoDiv);
+        div.appendChild(actionsDiv);
+        productsList.appendChild(div);
+      });
+    }
+    function editProduct(index){
+      const prod = products[index];
+      productEditIndex.value = index;
+      prodName.value = prod.name;
+      prodPrice.value = prod.price;
+      prodDesc.value = prod.description || '';
+      if(prod.image){
+        prodImagePreview.src = prod.image;
+        prodImagePreview.style.display = 'inline-block';
+      } else {
+        prodImagePreview.style.display = 'none';
+        prodImagePreview.src = '';
+      }
+      prodImage.value = '';
+      scrollTo(0,0);
+    }
+    function deleteProduct(index){
+      if(confirm('هل أنت متأكد من حذف هذا المنتج؟')){
+        products.splice(index,1);
+        saveProducts();
+        renderProducts();
+        clearProductForm();
+        updateStats();
+        updateChart();
+      }
+    }
+    function saveProducts(){
+      localStorage.setItem('abile_products', JSON.stringify(products));
+    }
+    function clearProductForm(){
+      productEditIndex.value = -1;
+      prodName.value = '';
+      prodPrice.value = '';
+      prodDesc.value = '';
+      prodImage.value = '';
+      prodImagePreview.style.display = 'none';
+      prodImagePreview.src = '';
+    }
+    prodImage.addEventListener('change', () => {
+      const file = prodImage.files[0];
+      if(file){
+        const reader = new FileReader();
+        reader.onload = e => {
+          prodImagePreview.src = e.target.result;
+          prodImagePreview.style.display = 'inline-block';
+        };
+        reader.readAsDataURL(file);
+      } else {
+        prodImagePreview.style.display = 'none';
+        prodImagePreview.src = '';
+      }
+    });
+    productForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = prodName.value.trim();
+      const price = parseFloat(prodPrice.value);
+      const description = prodDesc.value.trim();
+      const image = prodImagePreview.src || '';
+      if(!name || isNaN(price)){
+        alert('يرجى إدخال اسم المنتج والسعر بشكل صحيح.');
+        return;
+      }
+      const editIndex = parseInt(productEditIndex.value);
+      if(editIndex >= 0){
+        products[editIndex] = { name, price, description, image };
+      } else {
+        products.push({ name, price, description, image });
+      }
+      saveProducts();
+      renderProducts();
+      clearProductForm();
+      updateStats();
+      updateChart();
+    });
+    productCancelBtn.addEventListener('click', () => {
+      clearProductForm();
+    });
+
+    // --- إدارة الكوبونات ---
+    const couponForm = document.getElementById('couponForm');
+    const couponEditIndex = document.getElementById('couponEditIndex');
+    const couponCode = document.getElementById('couponCode');
+    const couponDiscount = document.getElementById('couponDiscount');
+    const couponActive = document.getElementById('couponActive');
+    const couponsList = document.getElementById('couponsList');
+    const couponCancelBtn = document.getElementById('couponCancelBtn');
+    let coupons = [];
+
+    function loadCoupons() {
+      coupons = JSON.parse(localStorage.getItem('abile_coupons') || '[]');
+      renderCoupons();
+      updateStats();
+    }
+    function renderCoupons() {
+      couponsList.innerHTML = '';
+      if(coupons.length === 0){
+        couponsList.innerHTML = '<p style="text-align:center;color:#ccc;">لا توجد كوبونات حالياً.</p>';
+        return;
+      }
+      coupons.forEach((coupon, i) => {
+        const div = document.createElement('div');
+        div.className = 'list-item';
+        const infoDiv = document.createElement('div');
+        infoDiv.className = 'info';
+        let html = `<strong>${coupon.code}</strong> — خصم ${coupon.discount}%`;
+        html += `<br><small>مفعل: ${coupon.active ? 'نعم' : 'لا'}</small>`;
+        infoDiv.innerHTML = html;
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'actions';
+        const editBtn = document.createElement('button');
+        editBtn.className = 'edit-btn';
+        editBtn.textContent = 'تعديل';
+        editBtn.onclick = () => editCoupon(i);
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.textContent = 'حذف';
+        deleteBtn.onclick = () => deleteCoupon(i);
+        actionsDiv.appendChild(editBtn);
+        actionsDiv.appendChild(deleteBtn);
+        div.appendChild(infoDiv);
+        div.appendChild(actionsDiv);
+        couponsList.appendChild(div);
+      });
+    }
+    function editCoupon(index){
+      const coupon = coupons[index];
+      couponEditIndex.value = index;
+      couponCode.value = coupon.code;
+      couponDiscount.value = coupon.discount;
+      couponActive.checked = coupon.active;
+      scrollTo(0,0);
+    }
+    function deleteCoupon(index){
+      if(confirm('هل أنت متأكد من حذف هذا الكوبون؟')){
+        coupons.splice(index,1);
+        saveCoupons();
+        renderCoupons();
+        clearCouponForm();
+        updateStats();
+        updateChart();
+      }
+    }
+    function saveCoupons(){
+      localStorage.setItem('abile_coupons', JSON.stringify(coupons));
+    }
+    function clearCouponForm(){
+      couponEditIndex.value = -1;
+      couponCode.value = '';
+      couponDiscount.value = '';
+      couponActive.checked = false;
+    }
+    couponForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const code = couponCode.value.trim();
+      const discount = parseInt(couponDiscount.value);
+      const active = couponActive.checked;
+      if(!code || isNaN(discount) || discount < 1 || discount > 100){
+        alert('يرجى إدخال كود الخصم ونسبة الخصم بشكل صحيح (1-100).');
+        return;
+      }
+      const editIndex = parseInt(couponEditIndex.value);
+      if(editIndex >= 0){
+        coupons[editIndex] = { code, discount, active };
+      } else {
+        coupons.push({ code, discount, active });
+      }
+      saveCoupons();
+      renderCoupons();
+      clearCouponForm();
+      updateStats();
+      updateChart();
+    });
+    couponCancelBtn.addEventListener('click', () => {
+      clearCouponForm();
+    });
+
+    // --- إحصائيات ---
+    const totalProductsEl = document.getElementById('totalProducts');
+    const totalCouponsEl = document.getElementById('totalCoupons');
+    const activeCouponsEl = document.getElementById('activeCoupons');
+
+    function updateStats() {
+      totalProductsEl.textContent = products.length;
+      totalCouponsEl.textContent = coupons.length;
+      activeCouponsEl.textContent = coupons.filter(c => c.active).length;
+    }
+
+    // --- رسم بياني باستخدام Canvas ---
+    const chartCanvas = document.getElementById('statsChart');
+    const chartCtx = chartCanvas.getContext('2d');
+
+    function updateChart() {
+      const total = coupons.length || 1; // لتجنب القسمة على صفر
+      const active = coupons.filter(c => c.active).length;
+      const inactive = total - active;
+
+      // مسح الرسم السابق
+      chartCtx.clearRect(0, 0, chartCanvas.width, chartCanvas.height);
+
+      // رسم خلفية خفيفة
+      chartCtx.fillStyle = 'rgba(224, 176, 255, 0.1)';
+      chartCtx.fillRect(0, 0, chartCanvas.width, chartCanvas.height);
+
+      // إعداد الرسم البياني الدائري (Pie Chart)
+      const centerX = chartCanvas.width / 2;
+      const centerY = chartCanvas.height / 2;
+      const radius = 110;
+
+      const totalAngle = 2 * Math.PI;
+      const activeAngle = totalAngle * (active / total);
+      const inactiveAngle = totalAngle * (inactive / total);
+
+      // رسم شريحة الكوبونات المفعلة
+      chartCtx.beginPath();
+      chartCtx.moveTo(centerX, centerY);
+      chartCtx.fillStyle = '#9b59b6'; // أرجواني فخم
+      chartCtx.arc(centerX, centerY, radius, 0, activeAngle);
+      chartCtx.closePath();
+      chartCtx.fill();
+
+      // رسم شريحة الكوبونات غير المفعلة
+      chartCtx.beginPath();
+      chartCtx.moveTo(centerX, centerY);
+      chartCtx.fillStyle = '#e74c3c'; // أحمر فخم
+      chartCtx.arc(centerX, centerY, radius, activeAngle, totalAngle);
+      chartCtx.closePath();
+      chartCtx.fill();
+
+      // كتابة العناوين داخل الدائرة
+      chartCtx.fillStyle = 'white';
+      chartCtx.font = '20px Arial';
+      chartCtx.textAlign = 'center';
+
+      chartCtx.fillText(`مفعل: ${active}`, centerX, centerY - 10);
+      chartCtx.fillText(`غير مفعل: ${inactive}`, centerX, centerY + 25);
+    }
+
+    // تحميل البيانات عند بداية التشغيل
+    loadProducts();
+    loadCoupons();
+    updateChart();
+
+  </script>
+</body>
+</html>
